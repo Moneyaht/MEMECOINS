@@ -1,0 +1,1879 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEMECOIN TYCOON</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --bg2: #0d1424;
+    --panel: #111a2e;
+    --panel2: #16213a;
+    --border: #1f2d4a;
+    --green: #00e676;
+    --green-dim: #0a8f4d;
+    --red: #ff3b5c;
+    --red-dim: #a01c33;
+    --yellow: #ffd54f;
+    --cyan: #00d4ff;
+    --purple: #b388ff;
+    --text: #d6e2ff;
+    --muted: #6b7fa8;
+    --mono: 'Courier New', 'Consolas', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(0, 212, 255, 0.07), transparent 50%),
+      radial-gradient(ellipse at 80% 100%, rgba(179, 136, 255, 0.07), transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 8px;
+    gap: 8px;
+  }
+
+  /* ============ HUD ============ */
+  #hud {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+
+  .hud-card {
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 120px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hud-card .label {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+
+  .hud-card .value {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    transition: color 0.3s;
+  }
+
+  .hud-card.balance .value { color: var(--green); }
+  .hud-card.rep .value { color: var(--cyan); }
+  .hud-card.sus .value { color: var(--yellow); }
+  .hud-card.day .value { color: var(--purple); }
+
+  .hud-card.flash { animation: flashCard 0.4s ease; }
+  @keyframes flashCard {
+    0% { box-shadow: 0 0 0 0 rgba(0,230,118,0.6); }
+    100% { box-shadow: 0 0 0 12px rgba(0,230,118,0); }
+  }
+
+  .bar-track {
+    height: 4px;
+    background: #0a1020;
+    border-radius: 2px;
+    margin-top: 4px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 2px;
+    transition: width 0.3s ease, background 0.3s;
+  }
+  .rep .bar-fill { background: linear-gradient(90deg, #00d4ff, #00e676); }
+  .sus .bar-fill { background: linear-gradient(90deg, #ffd54f, #ff3b5c); }
+
+  #timeControls {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+    align-items: stretch;
+  }
+
+  .btn {
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    transition: transform 0.1s ease, box-shadow 0.2s ease, background 0.2s, border-color 0.2s;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) {
+    border-color: var(--cyan);
+    box-shadow: 0 0 12px rgba(0,212,255,0.25);
+    transform: translateY(-1px);
+  }
+  .btn:active:not(:disabled) { transform: translateY(1px) scale(0.97); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .btn.green { border-color: var(--green-dim); color: var(--green); }
+  .btn.green:hover:not(:disabled) { border-color: var(--green); box-shadow: 0 0 14px rgba(0,230,118,0.35); }
+  .btn.red { border-color: var(--red-dim); color: var(--red); }
+  .btn.red:hover:not(:disabled) { border-color: var(--red); box-shadow: 0 0 14px rgba(255,59,92,0.35); }
+  .btn.yellow { border-color: #8f6f1c; color: var(--yellow); }
+  .btn.yellow:hover:not(:disabled) { border-color: var(--yellow); box-shadow: 0 0 14px rgba(255,213,79,0.35); }
+  .btn.purple { border-color: #5a3fa8; color: var(--purple); }
+  .btn.purple:hover:not(:disabled) { border-color: var(--purple); box-shadow: 0 0 14px rgba(179,136,255,0.35); }
+
+  .btn.active {
+    background: linear-gradient(180deg, #1b2d52, #14234a);
+    border-color: var(--cyan);
+    color: var(--cyan);
+    box-shadow: 0 0 10px rgba(0,212,255,0.3);
+  }
+
+  /* ============ MAIN LAYOUT ============ */
+  #main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  #left {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  #chartPanel {
+    flex: 1;
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  #chartHeader {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+
+  #tokenTitle {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--cyan);
+    text-shadow: 0 0 12px rgba(0,212,255,0.4);
+  }
+
+  .stat-inline {
+    display: flex;
+    flex-direction: column;
+  }
+  .stat-inline .lbl {
+    font-size: 9px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .stat-inline .val {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .up { color: var(--green); }
+  .down { color: var(--red); }
+
+  #chartWrap {
+    flex: 1;
+    position: relative;
+    min-height: 0;
+  }
+  #chartCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* ============ CONTROLS ============ */
+  #controls {
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .ctrl-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .ctrl-row .group-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-right: 4px;
+    min-width: 70px;
+  }
+
+  .buy-sell {
+    display: flex;
+    gap: 4px;
+    flex: 1;
+  }
+  .buy-sell .btn { flex: 1; padding: 8px 6px; font-size: 11px; }
+
+  /* ============ CHAT ============ */
+  #chatPanel {
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  #chatHeader {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--red);
+    box-shadow: 0 0 8px var(--red);
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  #chatMessages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  #chatMessages::-webkit-scrollbar { width: 6px; }
+  #chatMessages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .chat-msg {
+    font-size: 12px;
+    line-height: 1.4;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.02);
+    border-left: 2px solid var(--border);
+    animation: msgIn 0.3s ease;
+    word-break: break-word;
+  }
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateX(10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .chat-msg .nick { font-weight: 700; font-family: var(--mono); margin-right: 4px; }
+  .chat-msg.moon { border-left-color: var(--green); }
+  .chat-msg.moon .nick { color: var(--green); }
+  .chat-msg.fud { border-left-color: var(--red); }
+  .chat-msg.fud .nick { color: var(--red); }
+  .chat-msg.neutral { border-left-color: var(--muted); }
+  .chat-msg.neutral .nick { color: var(--cyan); }
+
+  /* ============ MODAL ============ */
+  #modalOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 6, 14, 0.88);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  #modalOverlay.show { display: flex; }
+
+  #modal {
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 1px solid var(--cyan);
+    border-radius: 16px;
+    padding: 24px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 0 40px rgba(0,212,255,0.2);
+    animation: modalIn 0.3s ease;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.92) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  #modal h2 {
+    font-size: 20px;
+    color: var(--cyan);
+    margin-bottom: 4px;
+    letter-spacing: 1px;
+  }
+  #modal .subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+
+  .field {
+    margin-bottom: 14px;
+  }
+  .field label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+  }
+  .field input[type="text"],
+  .field input[type="number"] {
+    width: 100%;
+    background: #0a1020;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .field input:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 10px rgba(0,212,255,0.25);
+  }
+
+  .field input[type="range"] {
+    width: 100%;
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+
+  .range-value {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--yellow);
+    font-weight: 700;
+    margin-left: 8px;
+  }
+
+  .hint {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+
+  #modalActions {
+    display: flex;
+    gap: 8px;
+    margin-top: 20px;
+  }
+  #modalActions .btn { flex: 1; padding: 12px; font-size: 14px; }
+
+  /* ============ GAME OVER ============ */
+  #gameOverOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(30, 4, 10, 0.92);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 16px;
+  }
+  #gameOverOverlay.show { display: flex; }
+
+  #gameOverBox {
+    background: linear-gradient(180deg, #2a0f18, #1a0810);
+    border: 1px solid var(--red);
+    border-radius: 16px;
+    padding: 32px;
+    max-width: 440px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 0 60px rgba(255,59,92,0.3);
+    animation: modalIn 0.4s ease;
+  }
+  #gameOverBox h1 {
+    font-size: 28px;
+    color: var(--red);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+    text-shadow: 0 0 20px rgba(255,59,92,0.6);
+  }
+  #gameOverBox p {
+    font-size: 14px;
+    color: var(--text);
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+  #gameOverStats {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 20px;
+    line-height: 1.8;
+  }
+  #gameOverStats span { color: var(--yellow); }
+
+  /* ============ TOAST ============ */
+  #toastContainer {
+    position: fixed;
+    top: 80px;
+    right: 16px;
+    z-index: 150;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .toast {
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--cyan);
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    max-width: 300px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    animation: toastIn 0.3s ease;
+  }
+  .toast.good { border-left-color: var(--green); }
+  .toast.bad { border-left-color: var(--red); }
+  .toast.warn { border-left-color: var(--yellow); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(40px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .toast.out { animation: toastOut 0.3s ease forwards; }
+  @keyframes toastOut {
+    to { opacity: 0; transform: translateX(40px); }
+  }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 900px) {
+    #main {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr 180px;
+    }
+    #chatPanel { min-height: 0; }
+    .hud-card { min-width: 90px; padding: 6px 10px; }
+    .hud-card .value { font-size: 16px; }
+    #tokenTitle { font-size: 13px; }
+    #chartHeader { gap: 10px; padding: 8px 10px; }
+    .stat-inline .val { font-size: 12px; }
+  }
+
+  @media (max-width: 600px) {
+    #hud { gap: 4px; }
+    .hud-card { min-width: 70px; padding: 5px 8px; flex: 1; }
+    .hud-card .label { font-size: 8px; }
+    .hud-card .value { font-size: 13px; }
+    #timeControls { margin-left: 0; width: 100%; }
+    #timeControls .btn { flex: 1; padding: 6px; font-size: 11px; }
+    .ctrl-row .group-label { min-width: 100%; margin-bottom: 2px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-card balance" id="hudBalance">
+      <div class="label">Баланс USDT</div>
+      <div class="value" id="balanceVal">$10 000</div>
+    </div>
+    <div class="hud-card rep" id="hudRep">
+      <div class="label">Репутация</div>
+      <div class="value" id="repVal">50%</div>
+      <div class="bar-track"><div class="bar-fill" id="repBar"></div></div>
+    </div>
+    <div class="hud-card sus" id="hudSus">
+      <div class="label">Розыск</div>
+      <div class="value" id="susVal">0%</div>
+      <div class="bar-track"><div class="bar-fill" id="susBar"></div></div>
+    </div>
+    <div class="hud-card day" id="hudDay">
+      <div class="label">День</div>
+      <div class="value" id="dayVal">1</div>
+    </div>
+    <div id="timeControls">
+      <button class="btn active" id="btnPause" title="Пауза">⏸</button>
+      <button class="btn active" id="btnSpeed1" title="Скорость 1x">1x</button>
+      <button class="btn" id="btnSpeed2" title="Скорость 2x">2x</button>
+      <button class="btn" id="btnReset" title="Сбросить прогресс">↺</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main">
+    <div id="left">
+      <!-- CHART -->
+      <div id="chartPanel">
+        <div id="chartHeader">
+          <div id="tokenTitle">— НЕТ ТОКЕНА —</div>
+          <div class="stat-inline">
+            <span class="lbl">Цена</span>
+            <span class="val" id="priceVal">$0.000000</span>
+          </div>
+          <div class="stat-inline">
+            <span class="lbl">Market Cap</span>
+            <span class="val" id="mcapVal">$0</span>
+          </div>
+          <div class="stat-inline">
+            <span class="lbl">Портфель</span>
+            <span class="val" id="portfolioVal">$0</span>
+          </div>
+          <div class="stat-inline">
+            <span class="lbl">Хайп</span>
+            <span class="val" id="hypeVal">0%</span>
+          </div>
+          <div class="stat-inline">
+            <span class="lbl">Настроение</span>
+            <span class="val" id="moodVal">50%</span>
+          </div>
+        </div>
+        <div id="chartWrap">
+          <canvas id="chartCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- CONTROLS -->
+      <div id="controls">
+        <div class="ctrl-row">
+          <span class="group-label">Токен</span>
+          <button class="btn green" id="btnCreateToken">+ Создать токен</button>
+          <button class="btn red" id="btnRugPull" disabled>RUG PULL</button>
+          <button class="btn yellow" id="btnBots" disabled>🤖 Боты (накрутка)</button>
+        </div>
+        <div class="ctrl-row">
+          <span class="group-label">Торговля</span>
+          <div class="buy-sell">
+            <button class="btn green" id="btnBuy25" disabled>Купить 25%</button>
+            <button class="btn green" id="btnBuy50" disabled>Купить 50%</button>
+            <button class="btn green" id="btnBuyMax" disabled>Купить MAX</button>
+          </div>
+          <div class="buy-sell">
+            <button class="btn red" id="btnSell25" disabled>Продать 25%</button>
+            <button class="btn red" id="btnSell50" disabled>Продать 50%</button>
+            <button class="btn red" id="btnSellMax" disabled>Продать MAX</button>
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <span class="group-label">Реклама</span>
+          <button class="btn purple" id="btnAdSmall" disabled>Мелкий канал ($500)</button>
+          <button class="btn purple" id="btnAdBig" disabled>Крупный блогер ($2 500)</button>
+          <button class="btn purple" id="btnAdElon" disabled>Илон Маск ($10 000)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHAT -->
+    <div id="chatPanel">
+      <div id="chatHeader">
+        <span class="live-dot"></span>
+        Чат трейдеров
+      </div>
+      <div id="chatMessages"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE TOKEN MODAL -->
+<div id="modalOverlay">
+  <div id="modal">
+    <h2>Создание токена</h2>
+    <div class="subtitle">Запусти свой мемкоин и начни зарабатывать на хайпе</div>
+
+    <div class="field">
+      <label>Название токена</label>
+      <input type="text" id="inputName" maxlength="24" placeholder="Например: Pepe 2.0" value="Pepe 2.0">
+    </div>
+
+    <div class="field">
+      <label>Тикер</label>
+      <input type="text" id="inputTicker" maxlength="10" placeholder="$PEPE2" value="$PEPE2">
+    </div>
+
+    <div class="field">
+      <label>Стартовая ликвидность (USDT)</label>
+      <input type="range" id="inputLiquidity" min="500" max="10000" step="100" value="2000">
+      <div class="hint">Вложено в пул: <span class="range-value" id="liquidityVal">$2 000</span></div>
+    </div>
+
+    <div class="field">
+      <label>Доля токенов себе (%)</label>
+      <input type="range" id="inputSelfShare" min="5" max="90" step="5" value="50">
+      <div class="hint">
+        Себе: <span class="range-value" id="selfShareVal">50%</span> ·
+        В пул: <span class="range-value" id="poolShareVal">50%</span><br>
+        Чем больше себе — тем выше стартовое подозрение.
+      </div>
+    </div>
+
+    <div class="hint" id="createPreview"></div>
+
+    <div id="modalActions">
+      <button class="btn" id="btnCancelCreate">Отмена</button>
+      <button class="btn green" id="btnConfirmCreate">Запустить токен 🚀</button>
+    </div>
+  </div>
+</div>
+
+<!-- GAME OVER -->
+<div id="gameOverOverlay">
+  <div id="gameOverBox">
+    <h1>🚨 АРЕСТОВАН 🚨</h1>
+    <p>Уровень розыска достиг 100%. Правоохранительные органы вышли на след вашей схемы.</p>
+    <div id="gameOverStats"></div>
+    <button class="btn red" id="btnRestart" style="padding:12px 32px;font-size:15px;">Начать заново</button>
+  </div>
+</div>
+
+<!-- TOASTS -->
+<div id="toastContainer"></div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ============ CONSTANTS ============
+  const SAVE_KEY = 'memecoin_tycoon_save_v1';
+  const START_BALANCE = 10000;
+  const BASE_CANDLE_MS = 900; // ms per candle at 1x
+
+  // ============ GAME STATE ============
+  let state = null;
+
+  function createInitialState() {
+    return {
+      balance: START_BALANCE,
+      reputation: 50,
+      suspicion: 0,
+      day: 1,
+      paused: false,
+      speed: 1,
+      hasToken: false,
+      token: null,
+      candles: [],
+      chat: [],
+      botsActive: false,
+      botsEndTime: 0,
+      lastCandleTime: 0,
+      tickTimer: null,
+      chatTimer: null,
+      gameOver: false,
+      totalTrades: 0,
+      totalRugPulls: 0,
+      adCooldowns: { small: 0, big: 0, elon: 0 }
+    };
+  }
+
+  function createToken(name, ticker, liquidity, selfSharePct) {
+    const poolSharePct = 100 - selfSharePct;
+    const totalSupply = 1000000000; // 1B tokens
+    const selfTokens = totalSupply * (selfSharePct / 100);
+    const poolTokens = totalSupply * (poolSharePct / 100);
+
+    // Initial price = liquidity / poolTokens
+    const initialPrice = liquidity / poolTokens;
+
+    // Suspicion from self share: 5% -> 5, 90% -> 90
+    const startSuspicion = Math.round(selfSharePct * 0.9);
+
+    return {
+      name,
+      ticker,
+      totalSupply,
+      selfTokens,
+      poolTokens,
+      liquidity, // USDT in pool
+      initialLiquidity: liquidity,
+      price: initialPrice,
+      initialPrice: initialPrice,
+      hype: 20 + Math.random() * 15,
+      mood: 50,
+      mcap: initialPrice * totalSupply,
+      ath: initialPrice,
+      rugPulled: false
+    };
+  }
+
+  // ============ DOM REFS ============
+  const $ = (id) => document.getElementById(id);
+
+  const dom = {
+    balanceVal: $('balanceVal'),
+    repVal: $('repVal'),
+    repBar: $('repBar'),
+    susVal: $('susVal'),
+    susBar: $('susBar'),
+    dayVal: $('dayVal'),
+    hudBalance: $('hudBalance'),
+    hudRep: $('hudRep'),
+    hudSus: $('hudSus'),
+    hudDay: $('hudDay'),
+    btnPause: $('btnPause'),
+    btnSpeed1: $('btnSpeed1'),
+    btnSpeed2: $('btnSpeed2'),
+    btnReset: $('btnReset'),
+    tokenTitle: $('tokenTitle'),
+    priceVal: $('priceVal'),
+    mcapVal: $('mcapVal'),
+    portfolioVal: $('portfolioVal'),
+    hypeVal: $('hypeVal'),
+    moodVal: $('moodVal'),
+    chartCanvas: $('chartCanvas'),
+    btnCreateToken: $('btnCreateToken'),
+    btnRugPull: $('btnRugPull'),
+    btnBots: $('btnBots'),
+    btnBuy25: $('btnBuy25'),
+    btnBuy50: $('btnBuy50'),
+    btnBuyMax: $('btnBuyMax'),
+    btnSell25: $('btnSell25'),
+    btnSell50: $('btnSell50'),
+    btnSellMax: $('btnSellMax'),
+    btnAdSmall: $('btnAdSmall'),
+    btnAdBig: $('btnAdBig'),
+    btnAdElon: $('btnAdElon'),
+    chatMessages: $('chatMessages'),
+    modalOverlay: $('modalOverlay'),
+    inputName: $('inputName'),
+    inputTicker: $('inputTicker'),
+    inputLiquidity: $('inputLiquidity'),
+    inputSelfShare: $('inputSelfShare'),
+    liquidityVal: $('liquidityVal'),
+    selfShareVal: $('selfShareVal'),
+    poolShareVal: $('poolShareVal'),
+    createPreview: $('createPreview'),
+    btnCancelCreate: $('btnCancelCreate'),
+    btnConfirmCreate: $('btnConfirmCreate'),
+    gameOverOverlay: $('gameOverOverlay'),
+    gameOverStats: $('gameOverStats'),
+    btnRestart: $('btnRestart'),
+    toastContainer: $('toastContainer')
+  };
+
+  // ============ UTILS ============
+  function fmtMoney(n) {
+    if (Math.abs(n) >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
+    if (Math.abs(n) >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M';
+    if (Math.abs(n) >= 1e3) return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    return '$' + n.toFixed(2);
+  }
+
+  function fmtPrice(p) {
+    if (p >= 1) return '$' + p.toFixed(4);
+    if (p >= 0.01) return '$' + p.toFixed(5);
+    if (p >= 0.0001) return '$' + p.toFixed(6);
+    return '$' + p.toExponential(3).replace('e', 'e');
+  }
+
+  function fmtNum(n) {
+    if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+    return n.toFixed(0);
+  }
+
+  function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+  function rand(min, max) { return Math.random() * (max - min) + min; }
+
+  function randInt(min, max) { return Math.floor(rand(min, max + 1)); }
+
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  // ============ TOAST ============
+  function toast(msg, type) {
+    const el = document.createElement('div');
+    el.className = 'toast ' + (type || '');
+    el.textContent = msg;
+    dom.toastContainer.appendChild(el);
+    setTimeout(() => {
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 300);
+    }, 2600);
+  }
+
+  // ============ SAVE / LOAD ============
+  function save() {
+    if (!state || state.gameOver) return;
+    try {
+      const data = {
+        balance: state.balance,
+        reputation: state.reputation,
+        suspicion: state.suspicion,
+        day: state.day,
+        paused: state.paused,
+        speed: state.speed,
+        hasToken: state.hasToken,
+        token: state.token,
+        candles: state.candles.slice(-200),
+        chat: state.chat.slice(-40),
+        totalTrades: state.totalTrades,
+        totalRugPulls: state.totalRugPulls,
+        adCooldowns: state.adCooldowns
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    } catch (e) { /* ignore */ }
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (typeof data.balance !== 'number') return null;
+      return data;
+    } catch (e) { return null; }
+  }
+
+  function clearSave() {
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
+  }
+
+  // ============ CHART DRAWING ============
+  let canvasCtx = null;
+  let canvasW = 0, canvasH = 0;
+
+  function resizeCanvas() {
+    const canvas = dom.chartCanvas;
+    const wrap = canvas.parentElement;
+    const rect = wrap.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvasW = Math.max(10, rect.width);
+    canvasH = Math.max(10, rect.height);
+    canvas.width = canvasW * dpr;
+    canvas.height = canvasH * dpr;
+    canvas.style.width = canvasW + 'px';
+    canvas.style.height = canvasH + 'px';
+    canvasCtx = canvas.getContext('2d');
+    canvasCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawChart();
+  }
+
+  function drawChart() {
+    const ctx = canvasCtx;
+    if (!ctx) return;
+    const W = canvasW, H = canvasH;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // Background grid
+    ctx.strokeStyle = 'rgba(31, 45, 74, 0.5)';
+    ctx.lineWidth = 1;
+    const gridStep = 40;
+    for (let x = 0; x < W; x += gridStep) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+    for (let y = 0; y < H; y += gridStep) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+
+    if (!state.hasToken || !state.token || state.candles.length === 0) {
+      ctx.fillStyle = 'rgba(107, 127, 168, 0.6)';
+      ctx.font = '14px "Courier New", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Создайте токен, чтобы увидеть график', W / 2, H / 2);
+      ctx.textAlign = 'left';
+      return;
+    }
+
+    const candles = state.candles;
+    const padTop = 20, padBottom = 30, padLeft = 8, padRight = 60;
+    const plotW = W - padLeft - padRight;
+    const plotH = H - padTop - padBottom;
+
+    // Find min/max price
+    let minP = Infinity, maxP = -Infinity;
+    for (const c of candles) {
+      if (c.low < minP) minP = c.low;
+      if (c.high > maxP) maxP = c.high;
+    }
+    if (minP === maxP) { minP *= 0.95; maxP *= 1.05; }
+    const range = maxP - minP || 1;
+    const pad = range * 0.08;
+    minP -= pad; maxP += pad;
+
+    const priceToY = (p) => padTop + plotH * (1 - (p - minP) / (maxP - minP));
+
+    const n = candles.length;
+    const maxVisible = Math.min(n, Math.floor(plotW / 6));
+    const startIdx = Math.max(0, n - maxVisible);
+    const visible = candles.slice(startIdx);
+    const vn = visible.length;
+    const candleW = Math.max(2, Math.min(10, plotW / vn * 0.7));
+    const step = plotW / Math.max(1, vn - 1 || 1);
+
+    // Draw price line (closing prices)
+    ctx.beginPath();
+    for (let i = 0; i < vn; i++) {
+      const c = visible[i];
+      const x = padLeft + (vn === 1 ? plotW / 2 : i * step);
+      const y = priceToY(c.close);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = 'rgba(0, 212, 255, 0.25)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Draw candles
+    for (let i = 0; i < vn; i++) {
+      const c = visible[i];
+      const x = padLeft + (vn === 1 ? plotW / 2 : i * step);
+      const up = c.close >= c.open;
+      const color = up ? '#00e676' : '#ff3b5c';
+      const colorDim = up ? 'rgba(0,230,118,0.5)' : 'rgba(255,59,92,0.5)';
+
+      const yOpen = priceToY(c.open);
+      const yClose = priceToY(c.close);
+      const yHigh = priceToY(c.high);
+      const yLow = priceToY(c.low);
+
+      // Wick
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, yHigh);
+      ctx.lineTo(x, yLow);
+      ctx.stroke();
+
+      // Body
+      const bodyTop = Math.min(yOpen, yClose);
+      const bodyH = Math.max(1, Math.abs(yClose - yOpen));
+      ctx.fillStyle = color;
+      ctx.fillRect(x - candleW / 2, bodyTop, candleW, bodyH);
+    }
+
+    // Price labels on right
+    ctx.font = '11px "Courier New", monospace';
+    ctx.textAlign = 'left';
+    const labelCount = 5;
+    for (let i = 0; i <= labelCount; i++) {
+      const p = minP + (maxP - minP) * (i / labelCount);
+      const y = priceToY(p);
+      ctx.fillStyle = 'rgba(107, 127, 168, 0.8)';
+      ctx.fillText(fmtPrice(p), W - padRight + 6, y + 4);
+      ctx.strokeStyle = 'rgba(31, 45, 74, 0.8)';
+      ctx.beginPath();
+      ctx.moveTo(padLeft, y);
+      ctx.lineTo(W - padRight, y);
+      ctx.stroke();
+    }
+
+    // Current price line
+    const last = candles[candles.length - 1];
+    const curY = priceToY(last.close);
+    ctx.strokeStyle = 'rgba(0, 230, 118, 0.5)';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(padLeft, curY);
+    ctx.lineTo(W - padRight, curY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Current price tag
+    ctx.fillStyle = '#00e676';
+    ctx.fillRect(W - padRight + 2, curY - 9, padRight - 6, 18);
+    ctx.fillStyle = '#070b14';
+    ctx.font = 'bold 11px "Courier New", monospace';
+    ctx.fillText(fmtPrice(last.close), W - padRight + 6, curY + 4);
+
+    // Watermark
+    ctx.fillStyle = 'rgba(0, 212, 255, 0.08)';
+    ctx.font = 'bold 24px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(state.token.ticker, W / 2, H - 8);
+    ctx.textAlign = 'left';
+  }
+
+  // ============ CANDLE GENERATION ============
+  function generateCandle() {
+    if (!state.hasToken || !state.token || state.token.rugPulled) return;
+
+    const t = state.token;
+    const now = Date.now();
+
+    // Price movement influenced by hype, mood, and randomness
+    const hypeFactor = (t.hype - 50) / 100; // -0.5 to 0.5
+    const moodFactor = (t.mood - 50) / 100;
+    const volatility = 0.04 + (t.hype / 100) * 0.06; // higher hype = more volatile
+
+    let drift = (hypeFactor * 0.02) + (moodFactor * 0.015);
+    let noise = (Math.random() - 0.5) * 2 * volatility;
+    let changePct = drift + noise;
+
+    // Occasionally big pump/dump
+    if (Math.random() < 0.05) {
+      changePct += (Math.random() < 0.5 ? 1 : -1) * rand(0.08, 0.25);
+    }
+
+    const open = t.price;
+    let close = open * (1 + changePct);
+    if (close < 0.00000001) close = 0.00000001;
+
+    const high = Math.max(open, close) * (1 + Math.random() * volatility * 0.8);
+    const low = Math.min(open, close) * (1 - Math.random() * volatility * 0.8);
+
+    t.price = close;
+    t.mcap = close * t.totalSupply;
+    if (close > t.ath) t.ath = close;
+
+    // Mood reacts to price direction
+    if (close > open) t.mood = clamp(t.mood + rand(1, 5), 0, 100);
+    else t.mood = clamp(t.mood - rand(1, 5), 0, 100);
+
+    // Hype slowly decays toward baseline
+    t.hype = clamp(t.hype - rand(0.1, 0.5), 0, 100);
+
+    // Random hype events
+    if (Math.random() < 0.03) {
+      t.hype = clamp(t.hype + rand(3, 12), 0, 100);
+    }
+
+    state.candles.push({
+      time: now,
+      open,
+      high,
+      low,
+      close,
+      volume: rand(1000, 50000)
+    });
+
+    if (state.candles.length > 300) {
+      state.candles.shift();
+    }
+
+    // Day progression
+    if (state.candles.length % 10 === 0) {
+      state.day++;
+      dom.hudDay.classList.add('flash');
+      setTimeout(() => dom.hudDay.classList.remove('flash'), 400);
+    }
+
+    // Suspicion grows slowly if bots active or high self share
+    if (state.botsActive) {
+      state.suspicion = clamp(state.suspicion + rand(0.15, 0.4), 0, 100);
+    }
+    state.suspicion = clamp(state.suspicion + 0.02, 0, 100);
+    state.reputation = clamp(state.reputation - 0.01, 0, 100);
+
+    // Check arrest
+    if (state.suspicion >= 100) {
+      triggerGameOver();
+      return;
+    }
+
+    updateUI();
+  }
+
+  // ============ CHAT ============
+  const CHAT_NICKS_MOON = ['DegenKing', 'MoonBoy', 'ApeLord', 'CryptoWhale', 'HODLer99', 'GemHunter', 'PumpKing', 'RocketMan'];
+  const CHAT_NICKS_FUD = ['FUDmaster', 'PaperHands', 'ScamDetector', 'BearWhale', 'Skeptic', 'ShortSeller', 'DumpKing'];
+  const CHAT_NICKS_NEUTRAL = ['TraderJoe', 'ChartWatcher', 'Newbie', 'Lurker', 'DayTrader', 'Analyst'];
+
+  const CHAT_MSGS_MOON = [
+    'TO THE MOON 🚀🚀🚀',
+    'WAGMI 💎🙌',
+    'This is the next 100x!',
+    'LFG! 🔥',
+    'Just aped in, don\'t let me down dev',
+    'Chart looks bullish af 📈',
+    'Buy the dip! 🟢',
+    'My wife\'s boyfriend says this is going to Mars',
+    'FOMO is real, I\'m all in',
+    'Liquidity locked? Doesn\'t matter, we pump!',
+    'Certified gem 💎',
+    'ATH soon, I can feel it',
+    'Dev is cooking something big 👨‍🍳',
+    'Diamond hands only 💎🙌'
+  ];
+
+  const CHAT_MSGS_FUD = [
+    'SCAM! 🚨',
+    'DEV SELLING!',
+    'Rug pull incoming...',
+    'This is going to zero',
+    'Exit liquidity detected 🚪',
+    'I\'m out, good luck bagholders',
+    'Chart is bleeding 📉',
+    'Another shitcoin, another loss',
+    'Dev is dumping on us!',
+    'Honeypot? Can\'t sell!',
+    'Red candles everywhere 🔴',
+    'NGMI',
+    'My portfolio is in shambles',
+    'Should have sold at the top...'
+  ];
+
+  const CHAT_MSGS_NEUTRAL = [
+    'Hmm, interesting project',
+    'What\'s the utility?',
+    'Just watching for now',
+    'When CEX listing?',
+    'Contract address pls',
+    'Is this audited?',
+    'Volume is looking decent',
+    'Not sure about this one',
+    'Waiting for a better entry',
+    'Anyone know the team?'
+  ];
+
+  function addChatMessage(type, nickOverride, textOverride) {
+    let typeKey, nick, text;
+    if (type === 'moon') {
+      typeKey = 'moon';
+      nick = nickOverride || pick(CHAT_NICKS_MOON);
+      text = textOverride || pick(CHAT_MSGS_MOON);
+    } else if (type === 'fud') {
+      typeKey = 'fud';
+      nick = nickOverride || pick(CHAT_NICKS_FUD);
+      text = textOverride || pick(CHAT_MSGS_FUD);
+    } else {
+      typeKey = 'neutral';
+      nick = nickOverride || pick(CHAT_NICKS_NEUTRAL);
+      text = textOverride || pick(CHAT_MSGS_NEUTRAL);
+    }
+
+    const msg = { nick, text, type: typeKey, time: Date.now() };
+    state.chat.push(msg);
+    if (state.chat.length > 60) state.chat.shift();
+
+    renderChatMessage(msg);
+  }
+
+  function renderChatMessage(msg) {
+    const el = document.createElement('div');
+    el.className = 'chat-msg ' + msg.type;
+    const nickSpan = document.createElement('span');
+    nickSpan.className = 'nick';
+    nickSpan.textContent = msg.nick + ':';
+    el.appendChild(nickSpan);
+    el.appendChild(document.createTextNode(' ' + msg.text));
+    dom.chatMessages.appendChild(el);
+
+    while (dom.chatMessages.children.length > 60) {
+      dom.chatMessages.removeChild(dom.chatMessages.firstChild);
+    }
+    dom.chatMessages.scrollTop = dom.chatMessages.scrollHeight;
+  }
+
+  function chatTick() {
+    if (state.gameOver || state.paused) return;
+    if (!state.hasToken || !state.token) {
+      // Random neutral chat before token
+      if (Math.random() < 0.3) {
+        addChatMessage('neutral');
+      }
+      return;
+    }
+
+    const t = state.token;
+    const last = state.candles[state.candles.length - 1];
+    let type = 'neutral';
+
+    if (last) {
+      const up = last.close >= last.open;
+      const trend = t.price >= t.initialPrice;
+
+      if (up && trend) {
+        type = Math.random() < 0.75 ? 'moon' : 'neutral';
+      } else if (!up && !trend) {
+        type = Math.random() < 0.75 ? 'fud' : 'neutral';
+      } else {
+        type = Math.random() < 0.5 ? 'moon' : 'fud';
+      }
+    }
+
+    if (Math.random() < 0.6) {
+      addChatMessage(type);
+    }
+  }
+
+  // ============ UI UPDATE ============
+  function updateUI() {
+    dom.balanceVal.textContent = fmtMoney(state.balance);
+    dom.repVal.textContent = Math.round(state.reputation) + '%';
+    dom.repBar.style.width = state.reputation + '%';
+    dom.susVal.textContent = Math.round(state.suspicion) + '%';
+    dom.susBar.style.width = state.suspicion + '%';
+    dom.dayVal.textContent = state.day;
+
+    // Suspicion color warning
+    if (state.suspicion >= 80) {
+      dom.susVal.style.color = '#ff3b5c';
+    } else if (state.suspicion >= 50) {
+      dom.susVal.style.color = '#ffd54f';
+    } else {
+      dom.susVal.style.color = '#ffd54f';
+    }
+
+    if (state.hasToken && state.token) {
+      const t = state.token;
+      dom.tokenTitle.textContent = t.name + ' (' + t.ticker + ')';
+      dom.priceVal.textContent = fmtPrice(t.price);
+      dom.priceVal.className = 'val ' + (t.price >= t.initialPrice ? 'up' : 'down');
+      dom.mcapVal.textContent = fmtMoney(t.mcap);
+      dom.hypeVal.textContent = Math.round(t.hype) + '%';
+      dom.moodVal.textContent = Math.round(t.mood) + '%';
+
+      const portfolioValue = t.selfTokens * t.price;
+      dom.portfolioVal.textContent = fmtMoney(portfolioValue);
+      dom.portfolioVal.className = 'val ' + (portfolioValue >= state.balance ? 'up' : 'down');
+
+      enableTradingButtons(true);
+      dom.btnRugPull.disabled = t.rugPulled;
+      dom.btnBots.disabled = false;
+      dom.btnBots.textContent = state.botsActive ? '🤖 Боты активны (' + Math.ceil((state.botsEndTime - Date.now()) / 1000) + 'с)' : '🤖 Боты (накрутка)';
+
+      // Ad cooldowns
+      const now = Date.now();
+      dom.btnAdSmall.disabled = (now < state.adCooldowns.small) || state.balance < 500;
+      dom.btnAdBig.disabled = (now < state.adCooldowns.big) || state.balance < 2500;
+      dom.btnAdElon.disabled = (now < state.adCooldowns.elon) || state.balance < 10000;
+    } else {
+      dom.tokenTitle.textContent = '— НЕТ ТОКЕНА —';
+      dom.priceVal.textContent = '$0.000000';
+      dom.mcapVal.textContent = '$0';
+      dom.portfolioVal.textContent = '$0';
+      dom.hypeVal.textContent = '0%';
+      dom.moodVal.textContent = '50%';
+      enableTradingButtons(false);
+      dom.btnRugPull.disabled = true;
+      dom.btnBots.disabled = true;
+      dom.btnAdSmall.disabled = true;
+      dom.btnAdBig.disabled = true;
+      dom.btnAdElon.disabled = true;
+    }
+
+    // Update pause/speed buttons
+    dom.btnPause.classList.toggle('active', !state.paused);
+    dom.btnPause.textContent = state.paused ? '▶' : '⏸';
+    dom.btnSpeed1.classList.toggle('active', state.speed === 1);
+    dom.btnSpeed2.classList.toggle('active', state.speed === 2);
+  }
+
+  function enableTradingButtons(enabled) {
+    const ids = ['btnBuy25', 'btnBuy50', 'btnBuyMax', 'btnSell25', 'btnSell50', 'btnSellMax'];
+    for (const id of ids) {
+      dom[id].disabled = !enabled;
+    }
+  }
+
+  // ============ TRADING ============
+  function buyTokens(pct) {
+    if (!state.hasToken || !state.token || state.token.rugPulled) return;
+    const t = state.token;
+
+    const usdtToSpend = state.balance * (pct / 100);
+    if (usdtToSpend < 1) { toast('Недостаточно USDT', 'bad'); return; }
+
+    // Price impact: buying increases price
+    const tokensBought = usdtToSpend / t.price;
+    const impact = Math.min(0.5, usdtToSpend / (t.liquidity * 5 + usdtToSpend));
+    t.price *= (1 + impact * 0.4);
+    t.mcap = t.price * t.totalSupply;
+    t.hype = clamp(t.hype + 2, 0, 100);
+    t.mood = clamp(t.mood + 3, 0, 100);
+
+    state.balance -= usdtToSpend;
+    t.selfTokens += tokensBought;
+    t.liquidity += usdtToSpend;
+    state.totalTrades++;
+
+    // Update last candle close to reflect trade
+    if (state.candles.length > 0) {
+      const last = state.candles[state.candles.length - 1];
+      last.close = t.price;
+      if (t.price > last.high) last.high = t.price;
+      if (t.price < last.low) last.low = t.price;
+    }
+
+    // Suspicion small increase for large trades
+    if (pct >= 50) {
+      state.suspicion = clamp(state.suspicion + 1, 0, 100);
+    }
+
+    toast('Куплено ' + fmtNum(tokensBought) + ' ' + t.ticker + ' за ' + fmtMoney(usdtToSpend), 'good');
+    dom.hudBalance.classList.add('flash');
+    setTimeout(() => dom.hudBalance.classList.remove('flash'), 400);
+    addChatMessage('moon', null, 'Just bought ' + fmtNum(tokensBought) + ' ' + t.ticker + '! 🚀');
+    updateUI();
+    save();
+  }
+
+  function sellTokens(pct) {
+    if (!state.hasToken || !state.token || state.token.rugPulled) return;
+    const t = state.token;
+
+    const tokensToSell = t.selfTokens * (pct / 100);
+    if (tokensToSell < 1) { toast('Нет токенов для продажи', 'bad'); return; }
+
+    // Price impact: selling decreases price
+    const usdtReceived = tokensToSell * t.price;
+    const impact = Math.min(0.6, usdtReceived / (t.liquidity * 3 + usdtReceived));
+    t.price *= (1 - impact * 0.5);
+    if (t.price < 0.00000001) t.price = 0.00000001;
+    t.mcap = t.price * t.totalSupply;
+    t.hype = clamp(t.hype - 5, 0, 100);
+    t.mood = clamp(t.mood - 8, 0, 100);
+
+    state.balance += usdtReceived;
+    t.selfTokens -= tokensToSell;
+    t.liquidity = Math.max(100, t.liquidity - usdtReceived);
+    state.totalTrades++;
+
+    if (state.candles.length > 0) {
+      const last = state.candles[state.candles.length - 1];
+      last.close = t.price;
+      if (t.price > last.high) last.high = t.price;
+      if (t.price < last.low) last.low = t.price;
+    }
+
+    // Suspicion increase for big sells
+    if (pct >= 50) {
+      state.suspicion = clamp(state.suspicion + 3, 0, 100);
+      state.reputation = clamp(state.reputation - 2, 0, 100);
+      addChatMessage('fud', null, 'DEV IS SELLING! 🚨');
+    }
+
+    toast('Продано ' + fmtNum(tokensToSell) + ' ' + t.ticker + ' за ' + fmtMoney(usdtReceived), 'warn');
+    updateUI();
+    save();
+
+    if (state.suspicion >= 100) triggerGameOver();
+  }
+
+  // ============ BOTS ============
+  function toggleBots() {
+    if (!state.hasToken || !state.token || state.token.rugPulled) return;
+
+    if (state.botsActive) {
+      state.botsActive = false;
+      state.botsEndTime = 0;
+      toast('Боты остановлены', 'warn');
+      updateUI();
+      save();
+      return;
+    }
+
+    const cost = 500;
+    if (state.balance < cost) { toast('Нужно $500 для запуска ботов', 'bad'); return; }
+
+    state.balance -= cost;
+    state.botsActive = true;
+    state.botsEndTime = Date.now() + 30000;
+
+    toast('🤖 Боты запущены на 30 секунд!', 'good');
+    addChatMessage('moon', 'BotArmy', 'Volume is pumping! 📊');
+    updateUI();
+    save();
+  }
+
+  function botsTick() {
+    if (!state.botsActive || !state.token || state.token.rugPulled) return;
+
+    if (Date.now() >= state.botsEndTime) {
+      state.botsActive = false;
+      state.botsEndTime = 0;
+      toast('Боты завершили работу', 'warn');
+      updateUI();
+      save();
+      return;
+    }
+
+    const t = state.token;
+    t.hype = clamp(t.hype + rand(1, 3), 0, 100);
+    t.mood = clamp(t.mood + rand(0.5, 2), 0, 100);
+    state.suspicion = clamp(state.suspicion + rand(0.3, 0.8), 0, 100);
+    state.reputation = clamp(state.reputation - rand(0.1, 0.3), 0, 100);
+
+    updateUI();
+    if (state.suspicion >= 100) triggerGameOver();
+  }
+
+  // ============ ADS ============
+  function buyAd(tier) {
+    if (!state.hasToken || !state.token || state.token.rugPulled) return;
+
+    const configs = {
+      small: { cost: 500, hypeMin: 10, hypeMax: 20, priceImpact: 0.05, scamChance: 0.15, cooldown: 15000 },
+      big: { cost: 2500, hypeMin: 25, hypeMax: 45, priceImpact: 0.12, scamChance: 0.25, cooldown: 30000 },
+      elon: { cost: 10000, hypeMin: 50, hypeMax: 90, priceImpact: 0.25, scamChance: 0.35, cooldown: 60000 }
+    };
+
+    const cfg = configs[tier];
+    const now = Date.now();
+
+    if (now < state.adCooldowns[tier]) {
+      toast('Реклама ещё на кулдауне', 'warn');
+      return;
+    }
+
+    if (state.balance < cfg.cost) {
+      toast('Недостаточно USDT', 'bad');
+      return;
+    }
+
+    state.balance -= cfg.cost;
+    state.adCooldowns[tier] = now + cfg.cooldown;
+
+    const t = state.token;
+
+    // Scam chance
+    if (Math.random() < cfg.scamChance) {
+      state.reputation = clamp(state.reputation - 10, 0, 100);
+      toast('💀 Инфлюенсер кинул на деньги!', 'bad');
+      addChatMessage('fud', 'ScamAlert', 'The influencer took the money and ran! 🤡');
+      updateUI();
+      save();
+      return;
+    }
+
+    // Success
+    const hypeGain = rand(cfg.hypeMin, cfg.hypeMax);
+    t.hype = clamp(t.hype + hypeGain, 0, 100);
+    t.mood = clamp(t.mood + rand(10, 25), 0, 100);
+    t.price *= (1 + cfg.priceImpact);
+    t.mcap = t.price * t.totalSupply;
+    if (t.price > t.ath) t.ath = t.price;
+
+    if (state.candles.length > 0) {
+      const last = state.candles[state.candles.length - 1];
+      last.close = t.price;
+      if (t.price > last.high) last.high = t.price;
+    }
+
+    state.suspicion = clamp(state.suspicion + rand(2, 6), 0, 100);
+
+    if (tier === 'small') {
+      toast('📺 Мелкий канал: +' + Math.round(hypeGain) + '% хайпа', 'good');
+      addChatMessage('moon', 'InfluencerFan', 'Saw this on a small channel, looks interesting!');
+    } else if (tier === 'big') {
+      toast('📺 Крупный блогер: +' + Math.round(hypeGain) + '% хайпа', 'good');
+      addChatMessage('moon', 'BloggerFan', 'Big blogger just shilled this! 🔥');
+    } else {
+      toast('🚀 ИЛОН МАСК: +' + Math.round(hypeGain) + '% хайпа!', 'good');
+      addChatMessage('moon', 'ElonFan', 'ELON TWEETED! TO THE MOON 🚀🚀🚀');
+    }
+
+    updateUI();
+    save();
+    if (state.suspicion >= 100) triggerGameOver();
+  }
+
+  // ============ RUG PULL ============
+  function rugPull() {
+    if (!state.hasToken || !state.token || state.token.rugPulled) return;
+
+    const t = state.token;
+    if (t.liquidity < 100) { toast('В пуле недостаточно ликвидности', 'bad'); return; }
+
+    const pulled = t.liquidity;
+    state.balance += pulled;
+    t.liquidity = 0;
+    t.rugPulled = true;
+    t.price = 0.00000001;
+    t.mcap = t.price * t.totalSupply;
+    t.hype = 0;
+    t.mood = 0;
+    t.selfTokens = 0;
+
+    state.reputation = 0;
+    state.suspicion = clamp(state.suspicion + 45, 0, 100);
+    state.totalRugPulls++;
+
+    toast('💀 RUG PULL! Выведено ' + fmtMoney(pulled) + ' из пула!', 'bad');
+    addChatMessage('fud', 'Victim1', 'SCAM! DEV RUG PULLED! 🚨🚨🚨');
+    addChatMessage('fud', 'Victim2', 'I lost everything... 💀');
+    addChatMessage('fud', 'Victim3', 'This is why we can\'t have nice things');
+
+    dom.btnRugPull.disabled = true;
+    enableTradingButtons(false);
+    dom.btnBots.disabled = true;
+    dom.btnAdSmall.disabled = true;
+    dom.btnAdBig.disabled = true;
+    dom.btnAdElon.disabled = true;
+
+    updateUI();
+    save();
+
+    if (state.suspicion >= 100) {
+      triggerGameOver();
+    } else {
+      // After rug pull, player can create a new token after a while
+      setTimeout(() => {
+        if (!state.gameOver) {
+          dom.btnCreateToken.disabled = false;
+        }
+      }, 5000);
+    }
+  }
+
+  // ============ GAME OVER ============
+  function triggerGameOver() {
+    if (state.gameOver) return;
+    state.gameOver = true;
+    state.paused = true;
+
+    if (state.tickTimer) clearInterval(state.tickTimer);
+    if (state.chatTimer) clearInterval(state.chatTimer);
+    state.tickTimer = null;
+    state.chatTimer = null;
+
+    clearSave();
+
+    dom.gameOverStats.innerHTML =
+      'Дней прожито: <span>' + state.day + '</span><br>' +
+      'Баланс: <span>' + fmtMoney(state.balance) + '</span><br>' +
+      'Репутация: <span>' + Math.round(state.reputation) + '%</span><br>' +
+      'Сделок: <span>' + state.totalTrades + '</span><br>' +
+      'Rug Pull: <span>' + state.totalRugPulls + '</span>';
+
+    dom.gameOverOverlay.classList.add('show');
+  }
+
+  // ============ MODAL ============
+  function openCreateModal() {
+    if (state.gameOver) return;
+    if (state.hasToken && state.token && !state.token.rugPulled) {
+      toast('У вас уже есть активный токен. Сначала сделайте Rug Pull или дождитесь...', 'warn');
+      return;
+    }
+    if (state.balance < 500) {
+      toast('Нужно минимум $500 для создания токена', 'bad');
+      return;
+    }
+
+    dom.inputLiquidity.max = Math.min(10000, Math.floor(state.balance));
+    dom.inputLiquidity.value = Math.min(2000, Math.floor(state.balance));
+    dom.inputSelfShare.value = 50;
+    updateCreatePreview();
+
+    dom.modalOverlay.classList.add('show');
+  }
+
+  function closeCreateModal() {
+    dom.modalOverlay.classList.remove('show');
+  }
+
+  function updateCreatePreview() {
+    const liquidity = parseInt(dom.inputLiquidity.value, 10);
+    const selfShare = parseInt(dom.inputSelfShare.value, 10);
+    const poolShare = 100 - selfShare;
+
+    dom.liquidityVal.textContent = '$' + liquidity.toLocaleString('en-US');
+    dom.selfShareVal.textContent = selfShare + '%';
+    dom.poolShareVal.textContent = poolShare + '%';
+
+    const totalSupply = 1000000000;
+    const poolTokens = totalSupply * (poolShare / 100);
+    const price = liquidity / poolTokens;
+    const startSusp = Math.round(selfShare * 0.9);
+
+    dom.createPreview.innerHTML =
+      'Стартовая цена: <span style="color:#00d4ff;font-family:monospace">' + fmtPrice(price) + '</span> · ' +
+      'Market Cap: <span style="color:#00d4ff;font-family:monospace">' + fmtMoney(price * totalSupply) + '</span> · ' +
+      'Старт. розыск: <span style="color:#ffd54f;font-family:monospace">' + startSusp + '%</span>';
+  }
+
+  function confirmCreateToken() {
+    const name = dom.inputName.value.trim() || 'Unnamed Token';
+    let ticker = dom.inputTicker.value.trim().toUpperCase();
+    if (!ticker.startsWith('$')) ticker = '$' + ticker;
+    if (ticker.length < 2) ticker = '$MEME';
+
+    const liquidity = parseInt(dom.inputLiquidity.value, 10);
+    const selfShare = parseInt(dom.inputSelfShare.value, 10);
+
+    if (liquidity > state.balance) {
+      toast('Недостаточно USDT', 'bad');
+      return;
+    }
+
+    state.balance -= liquidity;
+    const token = createToken(name, ticker, liquidity, selfShare);
+    state.token = token;
+    state.hasToken = true;
+    state.candles = [];
+    state.suspicion = clamp(state.suspicion + Math.round(selfShare * 0.9), 0, 100);
+    state.reputation = clamp(state.reputation + 5, 0, 100);
+
+    // Seed first candle
+    const firstCandle = {
+      time: Date.now(),
+      open: token.price,
+      high: token.price,
+      low: token.price,
+      close: token.price,
+      volume: liquidity
+    };
+    state.candles.push(firstCandle);
+
+    closeCreateModal();
+    dom.btnCreateToken.disabled = true;
+
+    toast('🚀 Токен ' + name + ' (' + ticker + ') запущен!', 'good');
+    addChatMessage('moon', 'EarlyBuyer', 'Just aped into ' + ticker + '! LFG! 🚀');
+    updateUI();
+    save();
+    resizeCanvas();
+  }
+
+  // ============ TIMERS ============
+  function startTimers() {
+    if (state.tickTimer) clearInterval(state.tickTimer);
+    if (state.chatTimer) clearInterval(state.chatTimer);
+
+    state.tickTimer = setInterval(() => {
+      if (state.paused || state.gameOver) return;
+      generateCandle();
+      botsTick();
+
+      if (!state.botsActive) {
+        // Bots tick handles itself
+      }
+
+      // Update bot button text
+      if (state.hasToken && state.token && !state.token.rugPulled) {
+        updateUI();
+      }
+    }, BASE_CANDLE_MS / state.speed);
+
+    state.chatTimer = setInterval(() => {
+      chatTick();
+    }, 2200 / state.speed);
+
+    // Draw chart periodically
+    setInterval(() => {
+      if (!state.paused && !state.gameOver) {
+        drawChart();
+        updateUI();
+      }
+    }, 300);
+  }
+
+  function restartTimers() {
+    if (state.tickTimer) clearInterval(state.tickTimer);
+    if (state.chatTimer) clearInterval(state.chatTimer);
+    startTimers();
+  }
+
+  // ============ EVENT LISTENERS ============
+  dom.btnPause.addEventListener('click', () => {
+    if (state.gameOver) return;
+    state.paused = !state.paused;
+    updateUI();
+    save();
+  });
+
+  dom.btnSpeed1.addEventListener('click', () => {
+    if (state.gameOver) return;
+    state.speed = 1;
+    restartTimers();
+    updateUI();
+    save();
+  });
+
+  dom.btnSpeed2.addEventListener('click', () => {
+    if (state.gameOver) return;
+    state.speed = 2;
+    restartTimers();
+    updateUI();
+    save();
+  });
+
+  dom.btnReset.addEventListener('click', () => {
+    if (confirm('Сбросить весь прогресс?')) {
+      clearSave();
+      location.reload();
+    }
+  });
+
+  dom.btnCreateToken.addEventListener('click', openCreateModal);
+  dom.btnCancelCreate.addEventListener('click', closeCreateModal);
+  dom.btnConfirmCreate.addEventListener('click', confirmCreateToken);
+
+  dom.inputLiquidity.addEventListener('input', updateCreatePreview);
+  dom.inputSelfShare.addEventListener('input', updateCreatePreview);
+
+  dom.btnBuy25.addEventListener('click', () => buyTokens(25));
+  dom.btnBuy50.addEventListener('click', () => buyTokens(50));
+  dom.btnBuyMax.addEventListener('click', () => buyTokens(100));
+
+  dom.btnSell25.addEventListener('click', () => sellTokens(25));
+  dom.btnSell50.addEventListener('click', () => sellTokens(50));
+  dom.btnSellMax.addEventListener('click', () => sellTokens(100));
+
+  dom.btnBots.addEventListener('click', toggleBots);
+  dom.btnRugPull.addEventListener('click', rugPull);
+
+  dom.btnAdSmall.addEventListener('click', () => buyAd('small'));
+  dom.btnAdBig.addEventListener('click', () => buyAd('big'));
+  dom.btnAdElon.addEventListener('click', () => buyAd('elon'));
+
+  dom.btnRestart.addEventListener('click', () => {
+    clearSave();
+    location.reload();
+  });
+
+  dom.modalOverlay.addEventListener('click', (e) => {
+    if (e.target === dom.modalOverlay) closeCreateModal();
+  });
+
+  // ============ INIT ============
+  function init() {
+    const saved = load();
+
+    if (saved) {
+      state = createInitialState();
+      state.balance = saved.balance;
+      state.reputation = saved.reputation;
+      state.suspicion = saved.suspicion;
+      state.day = saved.day;
+      state.paused = saved.paused !== undefined ? saved.paused : false;
+      state.speed = saved.speed || 1;
+      state.hasToken = saved.hasToken || false;
+      state.token = saved.token || null;
+      state.candles = saved.candles || [];
+      state.chat = saved.chat || [];
+      state.totalTrades = saved.totalTrades || 0;
+      state.totalRugPulls = saved.totalRugPulls || 0;
+      state.adCooldowns = saved.adCooldowns || { small: 0, big: 0, elon: 0 };
+
+      // Restore chat
+      dom.chatMessages.innerHTML = '';
+      for (const msg of state.chat) {
+        renderChatMessage(msg);
+      }
+
+      if (state.hasToken && state.token) {
+        dom.btnCreateToken.disabled = true;
+        if (state.token.rugPulled) {
+          dom.btnCreateToken.disabled = false;
+        }
+      }
+
+      toast('Прогресс загружен', 'good');
+    } else {
+      state = createInitialState();
+    }
+
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    updateUI();
+    startTimers();
+
+    // If no token, auto-open modal after a short delay on first play
+    if (!state.hasToken) {
+      setTimeout(() => {
+        if (!state.hasToken && !state.gameOver) {
+          openCreateModal();
+        }
+      }, 600);
+    }
+
+    // Periodic save
+    setInterval(() => save(), 5000);
+
+    // Save on unload
+    window.addEventListener('beforeunload', () => save());
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
